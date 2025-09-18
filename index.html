@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Paint App — Múltiplos Pincéis</title>
+<style>
+    :root {
+    --bg: #071129;
+    --fg: #e6eef8;
+    }
+    html, body { height: 100%; margin: 0; }
+    body {
+    display: flex;
+    flex-direction: column;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial;
+    background: var(--bg);
+    color: var(--fg);
+    }
+    header {
+    padding: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    background: rgba(0,0,0,0.2);
+    }
+    button, select {
+    padding: 6px 10px;
+    border-radius: 6px;
+    border: 1px solid rgba(255,255,255,0.1);
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    }
+    #info { font-size: 0.9rem; }
+    #canvas {
+    flex: 1;
+    display: block;
+    width: 100%;
+    touch-action: none;
+    cursor: crosshair;
+    }
+</style>
+</head>
+<body>
+<header>
+    <button id="clearBtn">Limpar</button>
+
+    <!-- Seleção de cor -->
+    <label>
+    Cor:
+    <select id="colorSelect">
+        <option value="#000000">Preto</option>
+        <option value="#ff0000">Vermelho</option>
+        <option value="#0077ff">Azul</option>
+        <option value="#00cc66">Verde</option>
+        <option value="#aa33ff">Roxo</option>
+    </select>
+    </label>
+
+    <!-- Seleção de espessura -->
+    <label>
+    Espessura:
+    <select id="sizeSelect">
+        <option value="2">Fina</option>
+        <option value="5" selected>Média</option>
+        <option value="10">Grossa</option>
+    </select>
+    </label>
+
+    <div id="info">Segure e arraste para desenhar</div>
+</header>
+<canvas id="canvas"></canvas>
+
+<script>
+    const canvas = document.getElementById('canvas');
+    const info = document.getElementById('info');
+    const clearBtn = document.getElementById('clearBtn');
+    const colorSelect = document.getElementById('colorSelect');
+    const sizeSelect = document.getElementById('sizeSelect');
+    const ctx = canvas.getContext('2d');
+
+    // Estado atual do pincel
+    let brushColor = colorSelect.value;
+    let brushSize = parseInt(sizeSelect.value);
+
+    // Estado de desenho
+    let isDrawing = false;
+    let lastX = 0;
+    let lastY = 0;
+
+    // Ajusta o canvas para tela inteira com suporte a DPI alto
+    function fitCanvasToWindow() {
+    const dpr = window.devicePixelRatio || 1;
+    const cssWidth = canvas.clientWidth || window.innerWidth;
+    const cssHeight = canvas.clientHeight || (window.innerHeight - 60);
+      canvas.width = Math.floor(cssWidth * dpr);
+      canvas.height = Math.floor(cssHeight * dpr);
+    canvas.style.width = cssWidth + 'px';
+    canvas.style.height = cssHeight + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    }
+
+    window.addEventListener('load', () => {
+    canvas.style.height = 'calc(100vh - 56px)';
+    canvas.style.width = '100%';
+    fitCanvasToWindow();
+    });
+
+    window.addEventListener('resize', fitCanvasToWindow);
+
+    function getPosFromEvent(e) {
+    const rect = canvas.getBoundingClientRect();
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+    }
+
+    // Início do desenho
+    canvas.addEventListener('pointerdown', (e) => {
+    canvas.setPointerCapture(e.pointerId);
+    isDrawing = true;
+    const pos = getPosFromEvent(e);
+    lastX = pos.x;
+    lastY = pos.y;
+    info.textContent = `Desenhando — x:${Math.round(lastX)} y:${Math.round(lastY)}`;
+    });
+
+    // Movimento
+    canvas.addEventListener('pointermove', (e) => {
+    if (!isDrawing) return;
+    const pos = getPosFromEvent(e);
+    ctx.beginPath();
+      ctx.strokeStyle = brushColor; // aplica cor atual
+      ctx.lineWidth = brushSize;    // aplica espessura atual
+    ctx.moveTo(lastX, lastY);
+    ctx.lineTo(pos.x, pos.y);
+    ctx.stroke();
+    lastX = pos.x;
+    lastY = pos.y;
+    info.textContent = `Desenhando — x:${Math.round(lastX)} y:${Math.round(lastY)}`;
+    });
+
+    // Fim do desenho
+    function endDrawing(e) {
+    if (e && e.pointerId) {
+        try { canvas.releasePointerCapture(e.pointerId); } catch {}
+    }
+    isDrawing = false;
+    info.textContent = 'Segure e arraste para desenhar';
+    }
+    canvas.addEventListener('pointerup', endDrawing);
+    canvas.addEventListener('pointercancel', endDrawing);
+
+    // Botão limpar
+    clearBtn.addEventListener('click', () => {
+    ctx.clearRect(0, 0, canvas.clientWidth, canvas.clientHeight);
+    info.textContent = 'Canvas limpo — segure e arraste para desenhar';
+    });
+
+    // Atualiza estado do pincel ao trocar cor
+    colorSelect.addEventListener('change', (e) => {
+    brushColor = e.target.value;
+    });
+
+    // Atualiza estado do pincel ao trocar espessura
+    sizeSelect.addEventListener('change', (e) => {
+    brushSize = parseInt(e.target.value);
+    });
+</script>
+</body>
+</html>
